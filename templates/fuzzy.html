@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Sistem Fuzzy - Kelayakan Beli Gadget Bekas{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Sistem Fuzzy Logic</h1>
+    <p>Penentu Skor Kelayakan Beli Gadget/Laptop Bekas</p>
+</section>
+
+<div class="container">
+    <div class="fuzzy-layout">
+        <div class="input-panel">
+            <div class="panel-card">
+                <h2 class="panel-title">Input Parameter</h2>
+
+                <div class="slider-group" id="group-umur">
+                    <div class="slider-header">
+                        <label>Umur Perangkat</label>
+                        <span class="slider-value" id="umur-display">5 tahun</span>
+                    </div>
+                    <input type="range" id="slider-umur" min="0" max="10" step="0.5" value="5" class="slider">
+                    <div class="slider-labels">
+                        <span>Baru (0)</span>
+                        <span>Menengah</span>
+                        <span>Tua (10)</span>
+                    </div>
+                    <div class="membership-bar" id="membership-umur"></div>
+                </div>
+
+                <div class="slider-group" id="group-kondisi">
+                    <div class="slider-header">
+                        <label>Kondisi Fisik</label>
+                        <span class="slider-value" id="kondisi-display">5</span>
+                    </div>
+                    <input type="range" id="slider-kondisi" min="0" max="10" step="0.5" value="5" class="slider">
+                    <div class="slider-labels">
+                        <span>Lecet (0)</span>
+                        <span>Mulus</span>
+                        <span>Seperti Baru (10)</span>
+                    </div>
+                    <div class="membership-bar" id="membership-kondisi"></div>
+                </div>
+
+                <div class="slider-group" id="group-harga">
+                    <div class="slider-header">
+                        <label>Harga vs Harga Pasar</label>
+                        <span class="slider-value" id="harga-display">5</span>
+                    </div>
+                    <input type="range" id="slider-harga" min="0" max="10" step="0.5" value="5" class="slider">
+                    <div class="slider-labels">
+                        <span>Murah (0)</span>
+                        <span>Standar</span>
+                        <span>Mahal (10)</span>
+                    </div>
+                    <div class="membership-bar" id="membership-harga"></div>
+                </div>
+
+                <button id="btn-calculate" class="btn-primary" onclick="calculateFuzzy()">
+                    Hitung Kelayakan
+                </button>
+            </div>
+        </div>
+
+        <div class="output-panel">
+            <div class="panel-card result-card" id="result-card">
+                <h2 class="panel-title">Hasil Analisis</h2>
+                <div id="result-placeholder" class="result-placeholder">
+                    <div class="placeholder-icon">📋</div>
+                    <p>Atur parameter di samping, lalu klik <strong>"Hitung Kelayakan"</strong> untuk melihat hasil analisis.</p>
+                </div>
+                <div id="result-content" class="result-content" style="display:none;">
+                    <div class="score-display" id="score-display">
+                        <div class="score-ring" id="score-ring">
+                            <svg viewBox="0 0 120 120">
+                                <circle class="ring-bg" cx="60" cy="60" r="52" />
+                                <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52" />
+                            </svg>
+                            <div class="score-number" id="score-number">0</div>
+                        </div>
+                        <div class="score-label" id="score-label">-</div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h3>Derajat Keanggotaan</h3>
+                        <div class="membership-details" id="membership-details"></div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h3>Kekuatan Aturan (Rule Strength)</h3>
+                        <div class="rule-details" id="rule-details"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sliderUmur = document.getElementById('slider-umur');
+const sliderKondisi = document.getElementById('slider-kondisi');
+const sliderHarga = document.getElementById('slider-harga');
+
+sliderUmur.addEventListener('input', () => {
+    document.getElementById('umur-display').textContent = sliderUmur.value + ' tahun';
+});
+sliderKondisi.addEventListener('input', () => {
+    document.getElementById('kondisi-display').textContent = sliderKondisi.value;
+});
+sliderHarga.addEventListener('input', () => {
+    document.getElementById('harga-display').textContent = sliderHarga.value;
+});
+
+async function calculateFuzzy() {
+    const btn = document.getElementById('btn-calculate');
+    btn.disabled = true;
+    btn.textContent = 'Menghitung...';
+
+    try {
+        const response = await fetch('/api/fuzzy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                umur: parseFloat(sliderUmur.value),
+                kondisi: parseFloat(sliderKondisi.value),
+                harga: parseFloat(sliderHarga.value),
+            }),
+        });
+
+        const data = await response.json();
+
+        document.getElementById('result-placeholder').style.display = 'none';
+        document.getElementById('result-content').style.display = 'block';
+
+        // Animate score
+        const scoreNum = document.getElementById('score-number');
+        const ringFill = document.getElementById('ring-fill');
+        const circumference = 2 * Math.PI * 52;
+        ringFill.style.strokeDasharray = circumference;
+
+        let current = 0;
+        const target = data.score;
+        const duration = 800;
+        const startTime = performance.now();
+
+        function animateScore(now) {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            current = eased * target;
+            scoreNum.textContent = Math.round(current);
+            const offset = circumference - (current / 100) * circumference;
+            ringFill.style.strokeDashoffset = offset;
+            ringFill.style.stroke = data.color;
+            if (progress < 1) requestAnimationFrame(animateScore);
+        }
+        requestAnimationFrame(animateScore);
+
+        document.getElementById('score-label').textContent = data.label;
+        document.getElementById('score-label').style.color = data.color;
+
+        // Membership details
+        const membershipDiv = document.getElementById('membership-details');
+        const labels = {
+            umur: { title: 'Umur', keys: { baru: 'Baru', menengah: 'Menengah', tua: 'Tua' } },
+            kondisi: { title: 'Kondisi', keys: { lecet: 'Lecet', mulus: 'Mulus', seperti_baru: 'Seperti Baru' } },
+            harga: { title: 'Harga', keys: { murah: 'Murah', standar: 'Standar', mahal: 'Mahal' } },
+        };
+
+        let membershipHTML = '';
+        for (const [varName, info] of Object.entries(labels)) {
+            membershipHTML += `<div class="membership-group"><h4>${info.title}</h4>`;
+            for (const [key, label] of Object.entries(info.keys)) {
+                const val = data.membership[varName][key];
+                const pct = (val * 100).toFixed(1);
+                membershipHTML += `
+                    <div class="bar-row">
+                        <span class="bar-label">${label}</span>
+                        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                        <span class="bar-value">${val.toFixed(2)}</span>
+                    </div>`;
+            }
+            membershipHTML += '</div>';
+        }
+        membershipDiv.innerHTML = membershipHTML;
+
+        // Rule strengths
+        const ruleDiv = document.getElementById('rule-details');
+        const ruleLabels = {
+            sangat_layak: { text: 'Sangat Layak', color: '#10b981' },
+            pertimbangkan: { text: 'Pertimbangkan', color: '#f59e0b' },
+            jangan_dibeli: { text: 'Jangan Dibeli', color: '#ef4444' },
+        };
+        let ruleHTML = '';
+        for (const [key, info] of Object.entries(ruleLabels)) {
+            const val = data.rule_strengths[key] || 0;
+            const pct = (val * 100).toFixed(1);
+            ruleHTML += `
+                <div class="bar-row">
+                    <span class="bar-label" style="color:${info.color}">${info.text}</span>
+                    <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${info.color}"></div></div>
+                    <span class="bar-value">${val.toFixed(3)}</span>
+                </div>`;
+        }
+        ruleDiv.innerHTML = ruleHTML;
+
+    } catch (err) {
+        alert('Terjadi kesalahan: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Hitung Kelayakan';
+    }
+}
+</script>
+{% endblock %}

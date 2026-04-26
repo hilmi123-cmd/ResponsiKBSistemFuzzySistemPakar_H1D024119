@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Sistem Pakar - Diagnosa Masalah Internet{% endblock %}
+
+{% block content %}
+<section class="page-header expert-header">
+    <h1>Sistem Pakar</h1>
+    <p>Diagnosa Mandiri Masalah Koneksi Internet</p>
+</section>
+
+<div class="container">
+    <div class="expert-layout">
+        <div class="input-panel">
+            <div class="panel-card">
+                <h2 class="panel-title">Pilih Gejala yang Dialami</h2>
+                <p class="panel-desc">Centang semua gejala yang sesuai dengan kondisi internet Anda saat ini.</p>
+
+                <div class="symptom-list">
+                    <label class="symptom-item" id="symptom-lampu-merah">
+                        <input type="checkbox" value="lampu_merah" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">🔴</span>
+                            <span class="symptom-text">Lampu indikator router menyala merah</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-wifi-no-browse">
+                        <input type="checkbox" value="wifi_no_browse" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">📶</span>
+                            <span class="symptom-text">WiFi terdeteksi tapi tidak bisa browsing</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-semua-perangkat">
+                        <input type="checkbox" value="semua_perangkat" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">💻</span>
+                            <span class="symptom-text">Masalah terjadi di semua perangkat</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-wifi-hilang">
+                        <input type="checkbox" value="wifi_hilang" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">🚫</span>
+                            <span class="symptom-text">WiFi tidak terdeteksi sama sekali</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-internet-lambat">
+                        <input type="checkbox" value="internet_lambat" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">🐢</span>
+                            <span class="symptom-text">Internet lambat tapi masih bisa browsing</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-sering-putus">
+                        <input type="checkbox" value="sering_putus" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">⚡</span>
+                            <span class="symptom-text">Koneksi sering terputus-putus</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-satu-web">
+                        <input type="checkbox" value="satu_web" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">🌐</span>
+                            <span class="symptom-text">Hanya satu website/aplikasi yang tidak bisa diakses</span>
+                        </div>
+                    </label>
+
+                    <label class="symptom-item" id="symptom-bisa-ping">
+                        <input type="checkbox" value="bisa_ping" class="symptom-check">
+                        <span class="check-custom"></span>
+                        <div class="symptom-info">
+                            <span class="symptom-icon">📡</span>
+                            <span class="symptom-text">Bisa ping IP tapi tidak bisa buka website</span>
+                        </div>
+                    </label>
+                </div>
+
+                <button id="btn-diagnose" class="btn-primary expert-btn" onclick="diagnose()">
+                    Diagnosa Masalah
+                </button>
+            </div>
+        </div>
+
+        <div class="output-panel">
+            <div class="panel-card result-card" id="result-card-expert">
+                <h2 class="panel-title">Hasil Diagnosa</h2>
+                <div id="expert-placeholder" class="result-placeholder">
+                    <div class="placeholder-icon">🔍</div>
+                    <p>Pilih gejala yang Anda alami, lalu klik <strong>"Diagnosa Masalah"</strong> untuk melihat hasil.</p>
+                </div>
+                <div id="expert-results" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function diagnose() {
+    const checkboxes = document.querySelectorAll('.symptom-check:checked');
+    const symptoms = Array.from(checkboxes).map(cb => cb.value);
+
+    if (symptoms.length === 0) {
+        alert('Silakan pilih minimal satu gejala terlebih dahulu.');
+        return;
+    }
+
+    const btn = document.getElementById('btn-diagnose');
+    btn.disabled = true;
+    btn.textContent = 'Menganalisis...';
+
+    try {
+        const response = await fetch('/api/expert', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ symptoms }),
+        });
+
+        const data = await response.json();
+
+        document.getElementById('expert-placeholder').style.display = 'none';
+        const resultsDiv = document.getElementById('expert-results');
+        resultsDiv.style.display = 'block';
+
+        let html = '';
+        data.results.forEach((result, index) => {
+            html += `
+            <div class="diagnosis-card" style="animation-delay: ${index * 0.15}s">
+                <div class="diagnosis-header">
+                    <span class="diagnosis-number">${index + 1}</span>
+                    <h3 class="diagnosis-title">${result.diagnosis}</h3>
+                </div>
+                <div class="diagnosis-body">
+                    <h4>Solusi yang Disarankan:</h4>
+                    <ol class="solution-list">
+                        ${result.solutions.map(s => `<li>${s}</li>`).join('')}
+                    </ol>
+                </div>
+            </div>`;
+        });
+
+        resultsDiv.innerHTML = html;
+
+    } catch (err) {
+        alert('Terjadi kesalahan: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Diagnosa Masalah';
+    }
+}
+</script>
+{% endblock %}

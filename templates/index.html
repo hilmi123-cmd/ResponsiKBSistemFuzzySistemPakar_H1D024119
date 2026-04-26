@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Beranda - Sistem Kecerdasan Buatan{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+        <h1 class="hero-title">Sistem Kecerdasan Buatan</h1>
+        <p class="hero-subtitle">Implementasi Fuzzy Logic dan Sistem Pakar dalam Aplikasi Web</p>
+    </div>
+</section>
+
+<section class="features-section">
+    <div class="container">
+        <div class="features-grid">
+            <a href="/fuzzy" class="feature-card" id="card-fuzzy">
+                <div class="feature-icon">📊</div>
+                <h2 class="feature-title">Sistem Fuzzy</h2>
+                <h3 class="feature-subtitle">Kelayakan Beli Gadget Bekas</h3>
+                <p class="feature-desc">Menentukan apakah sebuah laptop/gadget bekas layak dibeli berdasarkan umur, kondisi fisik, dan harga menggunakan logika Fuzzy Mamdani.</p>
+                <div class="feature-tags">
+                    <span class="tag">Fuzzy Logic</span>
+                    <span class="tag">Mamdani</span>
+                    <span class="tag">Defuzzifikasi</span>
+                </div>
+                <span class="feature-cta">Coba Sekarang →</span>
+            </a>
+
+            <a href="/expert" class="feature-card" id="card-expert">
+                <div class="feature-icon">🔧</div>
+                <h2 class="feature-title">Sistem Pakar</h2>
+                <h3 class="feature-subtitle">Diagnosa Masalah Internet</h3>
+                <p class="feature-desc">Diagnosa mandiri masalah koneksi internet menggunakan teknik Forward Chaining. Identifikasi penyebab dan dapatkan solusi langkah demi langkah.</p>
+                <div class="feature-tags">
+                    <span class="tag">Sistem Pakar</span>
+                    <span class="tag">Forward Chaining</span>
+                    <span class="tag">Rule-Based</span>
+                </div>
+                <span class="feature-cta">Coba Sekarang →</span>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
